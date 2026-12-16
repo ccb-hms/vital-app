@@ -1,0 +1,164 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VITAL Admin — Student Insights</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .admin-container { max-width: 1200px; margin: 0 auto; padding: 2rem 1rem; }
+        .admin-header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2rem; border-bottom: 2px solid var(--crimson); padding-bottom: 1rem;
+        }
+        .admin-header h1 { margin: 0; color: var(--crimson); }
+        .nav-links { display: flex; gap: 1rem; align-items: center; }
+        .nav-links a {
+            color: var(--indigo); text-decoration: none; font-weight: 600;
+            padding: 0.5rem 1rem; border: 1px solid var(--indigo); border-radius: 4px;
+            transition: background 0.2s;
+        }
+        .nav-links a:hover { background: var(--indigo); color: white; }
+        .filter-bar {
+            display: flex; flex-wrap: wrap; gap: 1rem; align-items: flex-end;
+            background: #f4f4f8; border: 1px solid #ddd; border-radius: 6px;
+            padding: 1rem 1.25rem; margin-bottom: 2rem;
+        }
+        .filter-group { display: flex; flex-direction: column; gap: 0.3rem; }
+        .filter-group label {
+            font-size: 0.8rem; font-weight: 700; color: var(--indigo);
+            text-transform: uppercase; letter-spacing: 0.05em;
+        }
+        .filter-group input[type="date"] {
+            padding: 0.45rem 0.75rem; border: 1px solid #bbb; border-radius: 4px;
+            font-size: 0.95rem; background: white; min-width: 160px;
+        }
+        .btn-filter {
+            background: var(--crimson); color: white; padding: 0.5rem 1.25rem;
+            border: none; border-radius: 4px; font-weight: 600; cursor: pointer;
+            align-self: flex-end; transition: background 0.2s;
+        }
+        .btn-filter:hover { background: var(--saffron); }
+        .error-banner {
+            background: #fdecea; border: 1px solid #f5c6cb; border-radius: 6px;
+            padding: 1rem 1.25rem; margin-bottom: 1.5rem; color: #721c24;
+        }
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: 1.25rem;
+        }
+        .lecture-card {
+            background: white; border: 1px solid #ddd; border-radius: 8px;
+            padding: 1.25rem; display: flex; flex-direction: column; gap: 0.75rem;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06); transition: box-shadow 0.2s;
+        }
+        .lecture-card:hover { box-shadow: 0 3px 10px rgba(0,0,0,0.12); }
+        .card-title { font-size: 1rem; font-weight: 700; color: var(--indigo); line-height: 1.3; margin: 0; }
+        .card-meta { display: flex; gap: 1.5rem; font-size: 0.85rem; color: var(--mortar); }
+        .card-meta span strong { color: #333; }
+        .ratio-bar-wrap { display: flex; flex-direction: column; gap: 0.25rem; }
+        .ratio-bar-label {
+            font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; color: var(--mortar);
+        }
+        .ratio-bar { height: 8px; border-radius: 4px; background: #e8e8e8; overflow: hidden; }
+        .ratio-bar-fill {
+            height: 100%; border-radius: 4px;
+            background: linear-gradient(90deg, #2e7d32, #66bb6a);
+        }
+        .ratio-bar-fill.warn { background: linear-gradient(90deg, #e65100, #ffa726); }
+        .ratio-numbers { font-size: 0.8rem; color: #555; }
+        .btn-review {
+            margin-top: auto; display: inline-block; text-align: center;
+            background: var(--indigo); color: white; padding: 0.5rem 1rem;
+            border-radius: 4px; text-decoration: none; font-weight: 600;
+            font-size: 0.9rem; transition: background 0.2s;
+        }
+        .btn-review:hover { background: var(--crimson); }
+        .empty-message {
+            color: var(--mortar); font-style: italic; padding: 2rem;
+            text-align: center; background: #f9f9f9; border-radius: 6px;
+            border: 1px dashed #ccc;
+        }
+        .section-intro { font-size: 0.9rem; color: #555; margin-bottom: 1.25rem; line-height: 1.5; }
+        .sort-note { font-size: 0.8rem; color: var(--mortar); font-style: italic; margin-bottom: 0.75rem; }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <div class="admin-header">
+            <h1>🎓 Student Insights</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('admin.dashboard') }}">← Content Library</a>
+                <a href="{{ url_for('admin.logout') }}">Logout</a>
+            </div>
+        </div>
+
+        <p class="section-intro">
+            Review how students are engaging with the AI tutor across your lectures.
+            Cards are ordered by the number of questions outside the lecture scope — lectures
+            at the top may benefit from additional clarification or supplementary materials.
+        </p>
+
+        {% if error %}
+        <div class="error-banner">
+            <strong>Could not load chat data.</strong> Database error: {{ error }}
+        </div>
+        {% endif %}
+
+        <form method="GET" action="{{ url_for('admin.insights') }}" class="filter-bar">
+            <div class="filter-group">
+                <label for="since">Show activity since</label>
+                <input type="date" id="since" name="since" value="{{ since }}">
+            </div>
+            <button type="submit" class="btn-filter">Apply Filter</button>
+        </form>
+
+        {% if lecture_cards %}
+            <p class="sort-note">
+                Showing {{ lecture_cards|length }} lecture{{ 's' if lecture_cards|length != 1 else '' }}
+                with activity between {{ since }} and {{ until }}.
+            </p>
+            <div class="cards-grid">
+                {% for card in lecture_cards %}
+                    {% set pct = card.on_topic_pct %}
+                    <div class="lecture-card">
+                        <p class="card-title">{{ card.lecture_title }}</p>
+                        <div class="card-meta">
+                            <span><strong>{{ card.unique_sessions }}</strong> session{{ 's' if card.unique_sessions != 1 else '' }}</span>
+                            <span><strong>{{ card.total_questions }}</strong> question{{ 's' if card.total_questions != 1 else '' }}</span>
+                            <span title="Average hints needed per on-topic turn (0–3)"><strong>{{ card.avg_hint_level }}</strong> avg hints</span>
+                        </div>
+                        <div class="ratio-bar-wrap">
+                            <span class="ratio-bar-label">On-topic engagement</span>
+                            <div class="ratio-bar">
+                                <div class="ratio-bar-fill {% if pct < 60 %}warn{% endif %}"
+                                     style="width: {{ pct }}%"></div>
+                            </div>
+                            <span class="ratio-numbers">
+                                {{ card.on_topic_count }} on-topic &nbsp;·&nbsp;
+                                {{ card.off_topic_count }} outside lecture scope
+                                &nbsp;({{ pct }}%)
+                            </span>
+                        </div>
+                        {% if card.rag_success_rate < 60 and card.total_questions > 0 %}
+                        <div style="font-size:0.78rem;color:#a04000;background:#fff8ec;border:1px solid #f5c27a;border-radius:4px;padding:0.3rem 0.6rem;">
+                            ⚠️ Lecture content matched only {{ card.rag_success_rate }}% of questions — consider adding material
+                        </div>
+                        {% endif %}
+                        <a href="{{ url_for('admin.insights_lecture', lecture_title=card.lecture_title, since=since) }}"
+                           class="btn-review">Review conversations →</a>
+                    </div>
+                {% endfor %}
+            </div>
+        {% elif not error %}
+            <div class="empty-message">
+                No student chat activity found since <strong>{{ since }}</strong>.<br>
+                Try extending the date range or check that chat logging is configured.
+            </div>
+        {% endif %}
+    </div>
+</body>
+</html>
+

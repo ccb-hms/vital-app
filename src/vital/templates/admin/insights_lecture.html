@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VITAL Admin — {{ lecture_title }}</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .admin-container { max-width: 960px; margin: 0 auto; padding: 2rem 1rem; }
+        .admin-header {
+            display: flex; justify-content: space-between; align-items: flex-start;
+            margin-bottom: 2rem; border-bottom: 2px solid var(--crimson); padding-bottom: 1rem; gap: 1rem;
+        }
+        .admin-header h1 { margin: 0; color: var(--crimson); font-size: 1.3rem; line-height: 1.4; }
+        .nav-links { display: flex; gap: 1rem; align-items: center; flex-shrink: 0; }
+        .nav-links a {
+            color: var(--indigo); text-decoration: none; font-weight: 600;
+            padding: 0.5rem 1rem; border: 1px solid var(--indigo); border-radius: 4px;
+            transition: background 0.2s; white-space: nowrap;
+        }
+        .nav-links a:hover { background: var(--indigo); color: white; }
+
+        /* Stats bar */
+        .stats-bar {
+            display: flex; flex-wrap: wrap; gap: 1.5rem;
+            background: #f4f4f8; border: 1px solid #ddd; border-radius: 6px;
+            padding: 1rem 1.25rem; margin-bottom: 1.5rem; align-items: center;
+        }
+        .stat-item { display: flex; flex-direction: column; gap: 0.15rem; }
+        .stat-value { font-size: 1.6rem; font-weight: 800; color: var(--indigo); line-height: 1; }
+        .stat-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mortar); }
+        .stat-divider { width: 1px; background: #ccc; align-self: stretch; }
+        .ratio-bar-wrap { display: flex; flex-direction: column; gap: 0.3rem; flex: 1; min-width: 160px; }
+        .ratio-bar-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--mortar); }
+        .ratio-bar { height: 10px; border-radius: 5px; background: #e8e8e8; overflow: hidden; }
+        .ratio-bar-fill { height: 100%; border-radius: 5px; background: linear-gradient(90deg, #2e7d32, #66bb6a); }
+        .ratio-bar-fill.warn { background: linear-gradient(90deg, #e65100, #ffa726); }
+        .ratio-numbers { font-size: 0.8rem; color: #555; }
+
+        /* Insight card */
+        .insight-card { border: 1px solid var(--indigo); border-radius: 8px; margin-bottom: 2rem; overflow: hidden; }
+        .insight-header {
+            background: var(--indigo); color: white; padding: 0.75rem 1.25rem;
+            display: flex; justify-content: space-between; align-items: center;
+        }
+        .insight-header h2 { margin: 0; font-size: 1rem; }
+        .btn-generate {
+            background: white; color: var(--indigo); padding: 0.4rem 1rem;
+            border: none; border-radius: 4px; font-weight: 700; font-size: 0.85rem;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .btn-generate:hover { background: #e8e8f0; }
+        .btn-generate:disabled { opacity: 0.6; cursor: not-allowed; }
+        .insight-body { padding: 1.25rem; background: white; }
+        .insight-placeholder { color: var(--mortar); font-style: italic; text-align: center; padding: 1.5rem; }
+        .insight-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.25rem; }
+        @media (max-width: 640px) { .insight-grid { grid-template-columns: 1fr; } }
+        .insight-section h3 {
+            font-size: 0.8rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; color: var(--indigo); margin: 0 0 0.5rem;
+        }
+        .insight-section ul { margin: 0; padding-left: 1.25rem; }
+        .insight-section li { font-size: 0.92rem; color: #333; margin-bottom: 0.3rem; line-height: 1.45; }
+        .insight-offtopic { font-size: 0.92rem; color: #555; line-height: 1.5; margin: 0; }
+        .insight-full { grid-column: 1 / -1; }
+        #insight-error { color: #c00; font-size: 0.9rem; margin-top: 0.5rem; display: none; }
+
+        /* Transcript */
+        .transcript-section h2 { color: var(--indigo); border-bottom: 1px solid #ddd; padding-bottom: 0.5rem; font-size: 1rem; margin-bottom: 1rem; }
+        .session-group { margin-bottom: 1.75rem; }
+        .session-label { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--mortar); margin-bottom: 0.6rem; }
+        .turn { border: 1px solid #e4e4e4; border-radius: 6px; margin-bottom: 0.6rem; overflow: hidden; }
+        .turn.offtopic { border-color: #f5c27a; }
+        .turn-student { background: #f4f4f8; padding: 0.6rem 1rem; font-size: 0.9rem; color: #222; border-bottom: 1px solid #e4e4e4; }
+        .turn.offtopic .turn-student { background: #fff8ec; border-color: #f5c27a; }
+        .turn-student-meta { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+        .turn-student-text { flex: 1; }
+        .badge-offtopic {
+            font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+            letter-spacing: 0.05em; color: #a04000; background: #ffe0b2;
+            padding: 0.2rem 0.5rem; border-radius: 3px; white-space: nowrap;
+        }
+        .badge-move {
+            display: inline-block; font-size: 0.68rem; font-weight: 700;
+            text-transform: uppercase; letter-spacing: 0.04em;
+            color: #1a237e; background: #e8eaf6;
+            padding: 0.15rem 0.45rem; border-radius: 3px;
+            margin-right: 0.4rem; vertical-align: middle;
+        }
+        .turn-tutor { padding: 0.6rem 1rem; font-size: 0.88rem; color: #444; line-height: 1.5; background: white; }
+        .turn-time { font-size: 0.72rem; color: var(--mortar); margin-top: 0.3rem; }
+        .empty-message { color: var(--mortar); font-style: italic; padding: 2rem; text-align: center; background: #f9f9f9; border-radius: 6px; border: 1px dashed #ccc; }
+    </style>
+</head>
+<body>
+    <div class="admin-container">
+        <div class="admin-header">
+            <h1>🎓 {{ lecture_title }}</h1>
+            <div class="nav-links">
+                <a href="{{ url_for('admin.insights', since=since) }}">← All Lectures</a>
+                <a href="{{ url_for('admin.logout') }}">Logout</a>
+            </div>
+        </div>
+
+        <!-- Stats bar — renders immediately, no LLM needed -->
+        <div class="stats-bar">
+            <div class="stat-item">
+                <span class="stat-value">{{ stats.unique_sessions }}</span>
+                <span class="stat-label">Session{{ 's' if stats.unique_sessions != 1 else '' }}</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-value">{{ stats.total_questions }}</span>
+                <span class="stat-label">Question{{ 's' if stats.total_questions != 1 else '' }}</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-value">{{ stats.off_topic_count }}</span>
+                <span class="stat-label">Outside Scope</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-value">{{ stats.avg_hint_level }}</span>
+                <span class="stat-label">Avg. Hints Needed</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="stat-item">
+                <span class="stat-value">{{ stats.rag_success_rate }}%</span>
+                <span class="stat-label">Content Coverage</span>
+            </div>
+            <div class="stat-divider"></div>
+            <div class="ratio-bar-wrap">
+                <span class="ratio-bar-label">On-topic engagement</span>
+                <div class="ratio-bar">
+                    <div class="ratio-bar-fill {% if stats.on_topic_pct < 60 %}warn{% endif %}"
+                         style="width: {{ stats.on_topic_pct }}%"></div>
+                </div>
+                <span class="ratio-numbers">{{ stats.on_topic_pct }}% on-topic &nbsp;·&nbsp; {{ since }} to {{ until }}</span>
+            </div>
+        </div>
+
+        <!-- Insight card — populated on-demand via JS -->
+        <div class="insight-card">
+            <div class="insight-header">
+                <h2>📋 Instructor Insight</h2>
+                <button class="btn-generate" id="btn-generate" onclick="generateInsight()">Generate Insight</button>
+            </div>
+            <div class="insight-body" id="insight-body">
+                <p class="insight-placeholder">
+                    Click <strong>Generate Insight</strong> to analyse student questions and surface teaching recommendations.
+                </p>
+            </div>
+            <p id="insight-error"></p>
+        </div>
+
+        <!-- Transcript -->
+        <div class="transcript-section">
+            <h2>Student Conversations</h2>
+            {% if turns %}
+                {% set ns = namespace(current_session=None) %}
+                {% for turn in turns %}
+                    {% if turn.session_label != ns.current_session %}
+                        {% if not loop.first %}</div>{% endif %}
+                        {% set ns.current_session = turn.session_label %}
+                        <div class="session-group">
+                        <p class="session-label">{{ turn.session_label }}</p>
+                    {% endif %}
+
+                    <div class="turn {% if turn.is_offtopic %}offtopic{% endif %}">
+                        <div class="turn-student">
+                            <div class="turn-student-meta">
+                                <span class="turn-student-text">{{ turn.request_text }}</span>
+                                {% if turn.is_offtopic %}
+                                    <span class="badge-offtopic">Outside lecture scope</span>
+                                {% endif %}
+                            </div>
+                            <div class="turn-time">
+                                {% if turn.paused_fmt %}📍 {{ turn.paused_fmt }} into the video &nbsp;·&nbsp; {% endif %}
+                                {% if turn.created_at_fmt %}{{ turn.created_at_fmt }}{% endif %}
+                            </div>
+                        </div>
+                        <div class="turn-tutor">
+                            {% if turn.move and not turn.is_offtopic %}
+                                <span class="badge-move">{{ turn.move | replace('_', ' ') }}</span>
+                            {% endif %}
+                            {{ turn.response_text }}
+                        </div>
+                    </div>
+
+                    {% if loop.last %}</div>{% endif %}
+                {% endfor %}
+            {% else %}
+                <div class="empty-message">No conversations found for this lecture in the selected date range.</div>
+            {% endif %}
+        </div>
+    </div>
+
+    <script>
+        const SUMMARIZE_URL = "{{ url_for('admin.insights_summarize', lecture_title=lecture_title) }}";
+        const SINCE = "{{ since }}";
+
+        function generateInsight() {
+            const btn = document.getElementById("btn-generate");
+            const body = document.getElementById("insight-body");
+            const errEl = document.getElementById("insight-error");
+
+            btn.disabled = true;
+            btn.textContent = "Generating…";
+            errEl.style.display = "none";
+            body.innerHTML = '<p class="insight-placeholder">Analysing student conversations…</p>';
+
+            fetch(SUMMARIZE_URL, {
+                method: "POST",
+                headers: {
+                    "Content-Type": "application/json",
+                    "X-CSRF-Token": {{ csrf_token()|tojson }}
+                },
+                body: JSON.stringify({ since: SINCE }),
+            })
+            .then(r => {
+                if (!r.ok) return r.json().then(d => Promise.reject(d.error || "Request failed"));
+                return r.json();
+            })
+            .then(data => renderInsight(data))
+            .catch(err => {
+                body.innerHTML = '<p class="insight-placeholder">—</p>';
+                errEl.textContent = typeof err === "string" ? err : "Could not generate insight. Please try again.";
+                errEl.style.display = "block";
+                btn.disabled = false;
+                btn.textContent = "Retry";
+            });
+        }
+
+        function renderInsight(data) {
+            const btn = document.getElementById("btn-generate");
+            const body = document.getElementById("insight-body");
+
+            const ul = items => items && items.length
+                ? `<ul>${items.map(i => `<li>${escHtml(i)}</li>`).join("")}</ul>`
+                : "<p style='color:#999;font-style:italic;font-size:0.9rem'>None identified.</p>";
+
+            body.innerHTML = `
+                <div class="insight-grid">
+                    <div class="insight-section">
+                        <h3>Top Concepts Asked</h3>
+                        ${ul(data.top_concepts_asked)}
+                    </div>
+                    <div class="insight-section">
+                        <h3>Where Students Got Confused</h3>
+                        ${ul(data.common_confusions)}
+                    </div>
+                    <div class="insight-section insight-full">
+                        <h3>Questions Outside the Lecture Scope</h3>
+                        <p class="insight-offtopic">${escHtml(data.off_topic_themes || "None observed.")}</p>
+                    </div>
+                    <div class="insight-section insight-full">
+                        <h3>Suggested Follow-Up Actions</h3>
+                        ${ul(data.instructor_action_items)}
+                    </div>
+                </div>`;
+
+            btn.textContent = "Regenerate";
+            btn.disabled = false;
+        }
+
+        function escHtml(s) {
+            return String(s)
+                .replace(/&/g, "&amp;").replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+        }
+    </script>
+</body>
+</html>
+

@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.ruff_cache/
+.venv/
+
+# Editors and OS
+/.idea/
+/.claude/launch.json
+.DS_Store
+
+# Secrets and keys: never committed
+*.env
+*.pem
+/src/vital/.env
+/src/vital/tool_conf.json
+
+# Runtime data: lives outside the bundle on Posit Connect
+*.db
+*.srt
+*.zip
+*.cache
+*.png
+/src/vital/data/
+/src/vital/captions/
+/src/vital/uploads/
+/src/vital/rsconnect-python/
+/data/

@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VITAL • Lecture Dashboard</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <style>
+    /* a few dashboard styles that reuse your palette */
+    .page { padding: 1rem; max-width: 1200px; margin: 0 auto; }
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      gap: 1rem;
+    }
+    h1 { margin: 0; color: var(--crimson); flex: 1; }
+    .header-links {
+      display: flex;
+      gap: 0.5rem;
+    }
+    .report-btn, .admin-btn {
+      padding: 0.5rem 1rem;
+      text-decoration: none;
+      border-radius: 4px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .report-btn {
+      background: var(--crimson);
+      color: white;
+    }
+    .report-btn:hover {
+      background: var(--saffron);
+    }
+    .admin-btn {
+      background: var(--indigo);
+      color: white;
+    }
+    .admin-btn:hover {
+      background: #1a1f3a;
+    }
+    .module { margin-bottom: 1.25rem; }
+    .module h2 { margin: 0 0 .5rem; color: var(--indigo); }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(240px,1fr)); gap: .75rem; }
+    .card {
+      background: var(--creme); border: 1px solid var(--slate); border-radius: 8px;
+      padding: .75rem; cursor: pointer; transition: box-shadow .15s, transform .05s;
+    }
+    .card:hover { box-shadow: 0 6px 16px rgba(0,0,0,.12); }
+    .card:active { transform: scale(.99); }
+    .card .meta { color: var(--mortar); font-size: .85rem; }
+    .pill { display:inline-block; background: var(--shade); border-radius: 999px; padding: .15rem .5rem; font-size: .75rem; margin-top: .35rem; }
+  </style>
+</head>
+<body>
+  <div class="page">
+    <div class="header">
+      <h1>Lecture Dashboard</h1>
+      <div class="header-links">
+        {% if not session.get('lti_launch') %}
+        {% endif %}
+        {% if report_url %}
+        <a class="report-btn" href="{{ report_url }}" target="_blank" rel="noopener">
+          Report a Problem
+        </a>
+        {% endif %}
+      </div>
+    </div>
+
+    {% for m in modules %}
+      <section class="module">
+        <h2>{{ m.module_name }}</h2>
+        <div class="grid">
+          {% for L in m.lectures %}
+            <a class="card"
+               href="{{ url_for('viewer.watch', lecture_id=L.id) }}">
+              <div class="title">{{ L.title }}</div>
+              <div class="pill">📹 Video</div>
+            </a>
+          {% endfor %}
+        </div>
+      </section>
+    {% endfor %}
+  </div>
+</body>
+</html>

@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>VITAL Admin — Add Document</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+    <style>
+        .form-container {
+            max-width: 800px;
+            margin: 2rem auto;
+            padding: 0 1rem;
+        }
+        .form-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 2rem;
+        }
+        .form-header h1 {
+            color: var(--crimson);
+            margin: 0;
+        }
+        .back-link {
+            color: var(--indigo);
+            text-decoration: none;
+            font-weight: 600;
+        }
+        .back-link:hover {
+            text-decoration: underline;
+        }
+        .form-card {
+            background: var(--creme);
+            border: 2px solid var(--slate);
+            border-radius: 8px;
+            padding: 2rem;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+        .form-group {
+            margin-bottom: 1.5rem;
+        }
+        .form-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 600;
+            color: var(--indigo);
+        }
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 0.75rem;
+            border: 1px solid var(--slate);
+            border-radius: 4px;
+            font-size: 1rem;
+            box-sizing: border-box;
+            font-family: inherit;
+        }
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: var(--crimson);
+            box-shadow: 0 0 4px var(--crimson);
+        }
+        .file-input-wrapper {
+            position: relative;
+            overflow: hidden;
+        }
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+        .file-input-label {
+            display: block;
+            padding: 0.75rem;
+            background: white;
+            border: 2px dashed var(--slate);
+            border-radius: 4px;
+            text-align: center;
+            cursor: pointer;
+            transition: border-color 0.2s, background 0.2s;
+            color: var(--mortar);
+        }
+        .file-input-label:hover {
+            border-color: var(--crimson);
+            background: #fafafa;
+        }
+        .file-input-name {
+            margin-top: 0.5rem;
+            font-size: 0.85rem;
+            color: var(--indigo);
+            font-weight: 600;
+        }
+        .form-actions {
+            display: flex;
+            gap: 1rem;
+            margin-top: 2rem;
+        }
+        .btn {
+            flex: 1;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 4px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        .btn-primary {
+            background: var(--crimson);
+            color: white;
+        }
+        .btn-primary:hover {
+            background: var(--saffron);
+        }
+        .btn-secondary {
+            background: var(--shade);
+            color: var(--indigo);
+        }
+        .btn-secondary:hover {
+            background: #a8b8bb;
+        }
+        .error {
+            background: #fee;
+            color: #c00;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--crimson);
+        }
+        .success {
+            background: #efe;
+            color: #0a0;
+            padding: 1rem;
+            border-radius: 4px;
+            margin-bottom: 1rem;
+            border-left: 4px solid var(--ivy);
+        }
+        .help-text {
+            font-size: 0.85rem;
+            color: var(--mortar);
+            margin-top: 0.25rem;
+        }
+        .file-types {
+            font-size: 0.85rem;
+            color: var(--slate);
+            margin-top: 0.5rem;
+        }
+    </style>
+</head>
+<body>
+    <div class="form-container">
+        <div class="form-header">
+            <h1>📚 Add Supplementary Material</h1>
+            <a href="{{ url_for('admin.dashboard') }}" class="back-link">← Back</a>
+        </div>
+
+        <div class="form-card">
+            {% if error %}
+                <div class="error">{{ error }}</div>
+            {% endif %}
+            {% if success %}
+                <div class="success">✓ {{ success }}</div>
+            {% endif %}
+
+            <form method="POST" enctype="multipart/form-data">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <div class="form-group">
+                    <label for="title">Document Title *</label>
+                    <input id="title" type="text" name="title" required
+                           value="{{ form.get('title', '') if form else '' }}" placeholder="e.g., Supplementary Reading on Proteins">
+                    <div class="help-text">The display name for this material in the knowledge base.</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="module_name">Associated Module (Optional)</label>
+                    <input id="module_name" type="text" name="module_name"
+                           value="{{ form.get('module_name', '') if form else '' }}"
+                           placeholder="e.g., Module 1: Fundamentals">
+                    <div class="help-text">Group this material with a specific module (optional).</div>
+                </div>
+
+                <div class="form-group">
+                    <label for="document">Document File * (.pdf, .docx, or .txt)</label>
+                    <div class="file-input-wrapper">
+                        <input id="document" type="file" name="document" required
+                               accept=".pdf,.docx,.txt">
+                        <label for="document" class="file-input-label">
+                            📄 Click to upload or drag & drop
+                        </label>
+                        <div class="file-input-name" id="document-name"></div>
+                    </div>
+                    <div class="file-types">
+                        ✓ PDF — PDF documents (text extracted)
+                        <br>
+                        ✓ DOCX — Word documents
+                        <br>
+                        ✓ TXT — Plain text files
+                    </div>
+                </div>
+
+                <div class="form-actions">
+                    <a href="{{ url_for('admin.dashboard') }}" class="btn btn-secondary">Cancel</a>
+                    <button type="submit" class="btn btn-primary">Add Document</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        // Show selected file name
+        document.getElementById('document').addEventListener('change', function (e) {
+            const name = e.target.files[0]?.name || '';
+            document.getElementById('document-name').textContent = name ? '✓ ' + name : '';
+        });
+
+        // Drag & drop support (the label FOLLOWS the hidden input in the markup)
+        const fileInput = document.getElementById('document');
+        const fileLabel = fileInput.nextElementSibling;
+
+        ['dragenter', 'dragover', 'dragleave', 'drop'].forEach(eventName => {
+            fileLabel.addEventListener(eventName, preventDefaults, false);
+        });
+
+        function preventDefaults(e) {
+            e.preventDefault();
+            e.stopPropagation();
+        }
+
+        fileLabel.addEventListener('dragover', () => {
+            fileLabel.style.borderColor = 'var(--crimson)';
+            fileLabel.style.background = '#fff5f5';
+        });
+
+        fileLabel.addEventListener('dragleave', () => {
+            fileLabel.style.borderColor = 'var(--slate)';
+            fileLabel.style.background = 'white';
+        });
+
+        fileLabel.addEventListener('drop', (e) => {
+            fileInput.files = e.dataTransfer.files;
+            const name = e.dataTransfer.files[0]?.name || '';
+            document.getElementById('document-name').textContent = name ? '✓ ' + name : '';
+            fileLabel.style.borderColor = 'var(--slate)';
+            fileLabel.style.background = 'white';
+        });
+    </script>
+</body>
+</html>
+

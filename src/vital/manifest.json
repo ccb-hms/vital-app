@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "metadata": {
+    "appmode": "python-api",
+    "entrypoint": "app:app",
+    "description": "VITAL: Lecturer support chatbot with video player and RAG knowledge base"
+  },
+  "python": {
+    "version": "3.11.0",
+    "package_manager": {
+      "name": "pip",
+      "version": "23.0",
+      "package_file": "requirements.txt"
+    }
+  }
+}
+

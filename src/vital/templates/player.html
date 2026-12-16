@@ -1,0 +1,72 @@
+<!-- templates/player.html -->
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>VITAL - {{ title }}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <!-- Panopto Embed API -->
+  <script defer src="https://developers.panopto.com/scripts/embedapi.min.js"></script>
+  <!-- Inject server/session into window object -->
+  <script>
+    window.SERVER = {{ server|tojson }};
+    window.BASE = {{ request.script_root|default('')|tojson }};
+    window.VITAL_SESSION = {{ vital_session_id|tojson }};
+    window.PANOPTO_SESSION = {{ panopto_session_id|tojson }};
+    window.PANOPTO_VIEWER_URL = {{ viewer_url|tojson }};
+    window.QUIZ_TIMES_MS = {{ quiz_times_ms|tojson }};
+    window.CSRF_TOKEN = {{ csrf_token()|tojson }};
+    window.SURVEY_URL = {{ survey_url|tojson }};
+  </script>
+  <!-- Our application logic -->
+  <script defer src="{{ url_for('static', filename='app.js') }}"></script>
+</head>
+<body>
+  <div class="page">
+    <!-- ✅ simple header above player -->
+    <div class="player-header">
+      <a class="back-link" href="{{ url_for('viewer.dashboard') }}">← Back to Dashboard</a>
+      <h1 id="lecture-title" class="lecture-title">{{ title }}</h1>
+      <div class="header-actions">
+        {# Revealed by app.js once the video ends, so the survey can't be taken without watching #}
+        <a id="surveyBtn" class="report-btn survey-btn" target="_blank" rel="noopener" hidden>Take the survey for credit</a>
+        {% if report_url %}
+        <a class="report-btn" href="{{ report_url }}" target="_blank" rel="noopener">
+          Report a Problem
+        </a>
+        {% endif %}
+      </div>
+    </div>
+    <div class="container">
+      <div class="video-container">
+        <div id="player"></div>
+      </div>
+      <div class="chat-container">
+        <div class="chat-panel">
+          <div id="chatLog" class="chat-log" aria-live="polite">
+            {# One line: the chat log renders with white-space: pre-wrap #}
+            <div class="chat-row disclaimer"><strong class="role">VITAL:</strong> Welcome! Pause the video any time to ask a question. Your chats may be reviewed for quality assurance to help improve teaching.</div>
+          </div>
+          <div id="quizNotice" class="quiz-notice" hidden>&#128274; Chat is unavailable during the quiz &mdash; give it your best try first!</div>
+          <div class="chat-input">
+            <input id="userInput" type="text" placeholder="Type a message..." autofocus>
+            <button id="sendBtn">Send</button>
+            <div id="chatSpinner" class="spinner" hidden aria-hidden="true"></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div><!-- /.page -->
+  {% if survey_url %}
+  <dialog id="surveyDialog" class="survey-dialog" aria-labelledby="surveyTitle">
+    <h2 id="surveyTitle">Get credit for this lecture</h2>
+    <p>You've reached the end of the video. Please take our short survey to get credit for watching.</p>
+    <div class="survey-actions">
+      <a id="surveyLink" class="survey-go" target="_blank" rel="noopener">Take the survey</a>
+      <button type="button" id="surveyLater">Not now</button>
+    </div>
+  </dialog>
+  {% endif %}
+</body>
+</html>
